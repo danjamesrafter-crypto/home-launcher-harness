@@ -2,6 +2,9 @@
  * Hosted once at https://danjamesrafter-crypto.github.io/home-launcher-harness/fw-apps.js and loaded by every
  * harness app, so a change here reaches all ten apps without a release of each.
  * Contains no data. One read call (GET /api/site/settings, for app registration ids); no writes.
+ * 1.2.0: Info button on the rail opens the shared Info and About panel (fw-info.js, loaded on first click) for
+ * apps without their own (own: true marks apps that have one). The rail logs Extension SDK apiRequest calls
+ * from attach() on, for the panel's Diagnostics section. Apps may pass { version: 'name/x.y.z' } to attach().
  *
  * App side (one line after the Extension SDK connects):
  *   window.FWAPPS && FWAPPS.attach(ext, { app: 'status', onIntent: function (i) { ... } });
@@ -11,7 +14,7 @@
 (function () {
   'use strict';
   if (window.FWAPPS) return;
-  var VERSION = 'fw-apps/1.1.1';
+  var VERSION = 'fw-apps/1.2.0';
   var BASE = 'https://danjamesrafter-crypto.github.io/';
 
   // name = label in the Core ⋮ menu (Launch In <name> (harness)); site = site-wide app (X6).
@@ -23,9 +26,9 @@
     { k: 'progress', name: 'Reader Study Dashboard', short: 'Progress', group: 'Study ops', repo: 'reader-study-dashboard-harness', icon: 'chart', admin: true },
     { k: 'trial',    name: 'Trial Builder',          short: 'Setup',    group: 'Study ops', repo: 'flywheel-trial-builder',         icon: 'build', admin: true },
     { k: 'subject',  name: 'Subject View',           short: 'Subjects', group: 'Data',      repo: 'subject-view-harness',           icon: 'person' },
-    { k: 'recist',   name: 'RECIST Workspace',       short: 'RECIST',   group: 'Data',      repo: 'recist-workspace-harness',       icon: 'target' },
-    { k: 'status',   name: 'Project Status',         short: 'Status',   group: 'Data',      repo: 'project-status-harness',         icon: 'pulse', site: true },
-    { k: 'gears',    name: 'Gear Discovery',         short: 'Gears',    group: 'Gears',     repo: 'gear-discovery-harness',         icon: 'gear', site: true, admin: true }
+    { k: 'recist',   name: 'RECIST Workspace',       short: 'RECIST',   group: 'Data',      repo: 'recist-workspace-harness',       icon: 'target', own: true },
+    { k: 'status',   name: 'Project Status',         short: 'Status',   group: 'Data',      repo: 'project-status-harness',         icon: 'pulse', site: true, own: true },
+    { k: 'gears',    name: 'Gear Discovery',         short: 'Gears',    group: 'Gears',     repo: 'gear-discovery-harness',         icon: 'gear', site: true, admin: true, own: true }
   ];
   var BY = {}; APPS.forEach(function (a) { BY[a.k] = a; });
 
@@ -42,6 +45,7 @@
     pulse: 'M2 10h4l2-5 4 10 2-5h4',
     gear: 'M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4',
     core: 'M3 6h5l1.5 2H17v8H3z',
+    info: 'M10 17.5a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM10 9v5M10 6.2h.01',
     hide: 'M12 5l-5 5 5 5',
     show: 'M8 5l5 5-5 5'
   };
@@ -58,7 +62,7 @@
     return null;
   }
 
-  var S = { app: guessApp(), ext: null, origin: null, projectId: null, user: null, hidden: !!ls('fwapps.railHidden'), embedded: window.top !== window };
+  var S = { app: guessApp(), ext: null, origin: null, projectId: null, user: null, version: null, calls: [], attachedAt: null, hidden: !!ls('fwapps.railHidden'), embedded: window.top !== window };
   if (/[?&#]fwrail=0/.test(location.href)) S.off = true;
 
   function isAdmin() { var u = S.user || {}; return u.root === true || (u.roles || []).indexOf('site_admin') >= 0; }
@@ -139,6 +143,7 @@
     '#fwapps-rail button:focus-visible{outline:2px solid #3E7BFA;outline-offset:1px}',
     '#fwapps-rail button[aria-current="page"]{background:rgba(62,123,250,.18);color:#8FB3FF}',
     '#fwapps-rail button[aria-current="page"]::before{content:"";position:absolute;left:-6px;top:10px;bottom:10px;width:3px;border-radius:2px;background:#3E7BFA}',
+    '#fwapps-rail button[aria-pressed="true"]{background:rgba(62,123,250,.18);color:#8FB3FF}',
     '#fwapps-rail .sp{flex:1}',
     '#fwapps-rail .mk{width:28px;height:28px;border-radius:7px;background:#3E7BFA;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;margin-bottom:6px}',
     'html.fwapps-hidden #fwapps-rail>*:not(.tg){display:none}',
@@ -164,6 +169,8 @@
       h += '<button type="button" data-k="' + a.k + '" aria-label="' + esc(a.name) + '"' + (a.k === S.app ? ' aria-current="page"' : '') + ' data-tip="' + esc(a.name) + '" data-sub="' + esc(a.group + (a.site ? ' · site-wide' : '')) + '">' + svg(a.icon) + '</button>';
     });
     h += '<div class="sp"></div>';
+    var cur = BY[S.app];
+    if (cur && !cur.own) { var io = !!(window.FWINFO && FWINFO.isOpen()); h += '<button type="button" data-info="1" aria-label="Info" aria-pressed="' + io + '" data-tip="Info" data-sub="Context, method, data, libraries, diagnostics">' + svg('info') + '</button>'; }
     h += '<button type="button" data-core="1" aria-label="Flywheel Core" data-tip="Flywheel Core" data-sub="Projects, data and admin">' + svg('core') + '</button>';
     h += '<button type="button" class="tg" aria-label="' + (S.hidden ? 'Show app rail' : 'Hide app rail') + '" data-tip="' + (S.hidden ? 'Show app rail' : 'Hide app rail') + '">' + svg(S.hidden ? 'show' : 'hide') + '</button>';
     rail.innerHTML = h;
@@ -187,15 +194,49 @@
     var b = e.target.closest && e.target.closest('#fwapps-rail button'); if (!b) return;
     hideTip();
     if (b.classList.contains('tg')) { S.hidden = !S.hidden; ls('fwapps.railHidden', S.hidden || null); render(); window.dispatchEvent(new Event('resize')); return; }
+    if (b.dataset.info) { loadInfo(function () { FWINFO.toggle(); }); return; }
     if (b.dataset.core) { var o = coreOrigin(); if (!o) return; var u = o + (S.projectId ? '/#/projects/' + S.projectId + '/description' : '/#/projects'); try { window.top.location.href = u; } catch (x) { window.open(u, '_blank', 'noopener'); } return; }
     var k = b.dataset.k; if (k === S.app) return;
     open(k, null);
   });
 
+  // Info panel (1.2.0): fw-info.js is loaded on first click, from the same folder as this file.
+  var infoCbs = null;
+  function loadInfo(cb) {
+    if (window.FWINFO) { cb(); return; }
+    if (infoCbs) { infoCbs.push(cb); return; }
+    infoCbs = [cb];
+    var src = BASE + 'home-launcher-harness/fw-info.js';
+    try { var me = document.querySelector('script[src*="fw-apps.js"]'); if (me) src = me.src.replace(/fw-apps\.js(\?.*)?$/, 'fw-info.js'); } catch (e) {}
+    var s = document.createElement('script'); s.src = src;
+    s.onload = function () { var l = infoCbs; infoCbs = null; l.forEach(function (f) { try { f(); } catch (e) { console.warn('[fw-apps] info', e); } }); };
+    s.onerror = function () { infoCbs = null; toast('Info panel could not be loaded.'); };
+    document.head.appendChild(s);
+  }
+  // Log apiRequest calls for the Info panel's Diagnostics (method, path, ok, ms). Wraps once per ext object.
+  function watch(ext) {
+    if (!ext || typeof ext.apiRequest !== 'function' || ext.__fwappsWatched) return;
+    var orig = ext.apiRequest;
+    try {
+      ext.apiRequest = function (m, p) {
+        var t0 = Date.now(), rec = { m: String(m || '').toUpperCase(), p: String(p || ''), ok: true, ms: 0 };
+        S.calls.push(rec); if (S.calls.length > 500) S.calls.shift();
+        var r;
+        try { r = orig.apply(ext, arguments); } catch (e) { rec.ok = false; rec.err = String(e && e.message || e).slice(0, 80); throw e; }
+        if (r && typeof r.then === 'function') r.then(function () { rec.ms = Date.now() - t0; }, function (e) { rec.ms = Date.now() - t0; rec.ok = false; rec.err = String(e && (e.status || e.message) || e).slice(0, 80); });
+        return r;
+      };
+      ext.__fwappsWatched = true;
+    } catch (e) { /* frozen SDK object: no diagnostics */ }
+  }
+
   function attach(ext, opts) {
     opts = opts || {};
     if (opts.app) S.app = opts.app;
+    if (opts.version) S.version = opts.version;
     S.ext = ext || null;
+    S.attachedAt = Date.now();
+    watch(ext);
     if (ext) {
       S.user = ext.user || S.user;
       var c = ext.container || {};
