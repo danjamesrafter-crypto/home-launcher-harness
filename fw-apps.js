@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   if (window.FWAPPS) return;
-  var VERSION = 'fw-apps/1.1.0';
+  var VERSION = 'fw-apps/1.1.1';
   var BASE = 'https://danjamesrafter-crypto.github.io/';
 
   // name = label in the Core ⋮ menu (Launch In <name> (harness)); site = site-wide app (X6).
@@ -205,6 +205,8 @@
     if (opts.origin) S.origin = opts.origin;
     if (opts.projectId) S.projectId = opts.projectId;
     if (opts.onIntent) { intentHandler = opts.onIntent; if (pendingIntent) { var p = pendingIntent; pendingIntent = null; deliver(p); } }
+    var prev = ls('fwapps.last');
+    if (prev && prev.app && prev.app !== S.app) ls('fwapps.prev', prev);
     ls('fwapps.last', { app: S.app, at: Date.now() });
     loadIds();
     var x = takeIntent();
@@ -218,7 +220,7 @@
 
   var FWAPPS = window.FWAPPS = {
     version: VERSION, apps: APPS, attach: attach, open: open, toast: toast, launchUrl: function (k, pid) { return launchUrl(BY[k], pid); },
-    ids: function () { return IDS; }, state: S, last: function () { return ls('fwapps.last'); }, render: render
+    ids: function () { return IDS; }, state: S, last: function () { var l = ls('fwapps.last'); return l && l.app === S.app ? ls('fwapps.prev') : l; }, render: render
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render); else render();
 })();
