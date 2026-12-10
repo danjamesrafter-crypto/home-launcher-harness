@@ -444,6 +444,19 @@
       h('main', { className: 'hl-main' },
         detected && pid !== detected ? h(AlertPanel, { severity: 'discover', icon: 'show-visible', title: 'Previewing As ' + personaLabel(pid),
           description: 'Apps and Needs Attention follow the ' + personaLabel(pid) + ' persona. Live task data is still what your own account can see.' }) : null,
+        // X1 (0.2.0): land in the role's app. Core can't route a sign-in to an app yet (needs a Core setting), so
+        // Home offers it first: the persona's own app, and the app this browser used last.
+        window.FWAPPS ? (function () {
+          var ROLE_APP = { reader: 'reader', admin: 'tasks', dm: 'status', uploader: 'subject', sponsor: 'progress' };
+          var mine = ROLE_APP[pid], last = FWAPPS.last && FWAPPS.last();
+          var lastK = last && last.app && last.app !== 'home' && last.app !== mine ? last.app : null;
+          var nm = function (k) { return (FWAPPS.apps.filter(function (x) { return x.k === k; })[0] || {}).name || k; };
+          if (!mine && !lastK) return null;
+          return h('div', { className: 'hl-yours', style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: '0 0 16px' } },
+            h(Typography, { variant: 'h5', color: 'muted', component: 'span' }, 'Start In'),
+            mine ? h(Button, { color: 'primary', size: 'medium', endIcon: 'arrow-right', onClick: function () { note('Open ' + nm(mine)); FWAPPS.open(mine); } }, nm(mine)) : null,
+            lastK ? h(Button, { variant: 'outlined', size: 'medium', endIcon: 'arrow-right', onClick: function () { note('Continue in ' + nm(lastK)); FWAPPS.open(lastK); } }, 'Continue In ' + nm(lastK)) : null);
+        })() : null,
         h('div', { className: 'hl-row' },
           h(Attention, { att: att, state: tasks.state, error: tasks.error, homeApp: HOME_APP[pid], onAct: act,
             onViewAll: function () { go(pid === 'reader' ? 'reader' : pid === 'uploader' ? 'data' : pid === 'sponsor' ? 'sponsor' : 'tasks'); } }),
