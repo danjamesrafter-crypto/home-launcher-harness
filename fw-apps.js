@@ -14,7 +14,7 @@
 (function () {
   'use strict';
   if (window.FWAPPS) return;
-  var VERSION = 'fw-apps/1.2.0';
+  var VERSION = 'fw-apps/1.2.1';
   var BASE = 'https://danjamesrafter-crypto.github.io/';
 
   // name = label in the Core ⋮ menu (Launch In <name> (harness)); site = site-wide app (X6).
@@ -145,7 +145,7 @@
     '#fwapps-rail button[aria-current="page"]::before{content:"";position:absolute;left:-6px;top:10px;bottom:10px;width:3px;border-radius:2px;background:#3E7BFA}',
     '#fwapps-rail button[aria-pressed="true"]{background:rgba(62,123,250,.18);color:#8FB3FF}',
     '#fwapps-rail .sp{flex:1}',
-    '#fwapps-rail .mk{width:28px;height:28px;border-radius:7px;background:#3E7BFA;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;margin-bottom:6px}',
+    '#fwapps-rail .mk{width:28px;height:28px;display:flex;align-items:center;justify-content:center;margin-bottom:6px}',
     'html.fwapps-hidden #fwapps-rail>*:not(.tg){display:none}',
     'html.fwapps-hidden #fwapps-rail .tg{width:14px;height:48px;border-radius:0 6px 6px 0;margin-top:40vh}',
     '#fwapps-tip{position:fixed;z-index:2147483001;left:58px;padding:6px 9px;border-radius:6px;background:#1D1F33;color:#fff;font:12px/1.3 Inter,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap}',
@@ -162,7 +162,7 @@
     root.classList.add('fwapps-on');
     root.classList.toggle('fwapps-hidden', S.hidden);
     if (!rail) { rail = el('nav', { id: 'fwapps-rail', 'aria-label': 'Flywheel apps' }); root.appendChild(rail); }
-    var h = '<div class="mk" title="Flywheel apps">F</div>', last = null;
+    var h = '<div class="mk" title="Flywheel apps"><svg viewBox="0 0.96 32.99 46.56" width="18" height="26" aria-hidden="true" focusable="false"><defs><linearGradient id="fwapps-mk-g" x1="-7.4693" y1="57.9118" x2="30.0091" y2="-3.85681" gradientUnits="userSpaceOnUse"><stop stop-color="#093AF6"/><stop offset="0.5" stop-color="#1B68FA"/><stop offset="0.92" stop-color="#B080FC"/></linearGradient></defs><path fill="url(#fwapps-mk-g)" d="M32.9225 1.91002C32.8498 1.72615 32.7415 1.55848 32.6038 1.41666C32.4661 1.27483 32.3017 1.16166 32.12 1.08365C31.9384 1.00564 31.7431 0.96434 31.5454 0.96213C31.3477 0.95992 31.1516 0.996841 30.9682 1.07077L0.94715 13.12C0.668216 13.2303 0.428831 13.4219 0.259971 13.6699C0.0911111 13.9178 0.000547914 14.2107 5.80593e-09 14.5107L5.80592e-09 23.7424C-1.68405e-05 23.9315 0.0366271 24.1188 0.107903 24.2939C0.257207 24.6632 0.546314 24.9586 0.912307 25.1157C1.2783 25.2729 1.69156 25.2792 2.06215 25.1332L32.0353 13.1439C32.3142 13.0335 32.5536 12.842 32.7224 12.594C32.8913 12.3461 32.9819 12.0532 32.9824 11.7532V2.46152C32.999 2.27553 32.9786 2.08809 32.9225 1.91002ZM26.772 18.599L0.94715 28.8618C0.668216 28.9722 0.428831 29.1638 0.259971 29.4117C0.0911111 29.6597 0.000547914 29.9526 5.80592e-09 30.2526V42.3257C0.00152663 42.6192 0.0885133 42.9059 0.25033 43.1508C0.412147 43.3956 0.641785 43.588 0.911182 43.7045L9.59139 47.3972C9.77652 47.4783 9.97676 47.5192 10.1789 47.5171C10.3767 47.5187 10.5728 47.4811 10.7561 47.4065C10.9393 47.3319 11.1059 47.2217 11.2463 47.0824C11.3868 46.9431 11.4982 46.7773 11.5743 46.5947C11.6504 46.4121 11.6895 46.2163 11.6895 46.0184V37.9856C11.6901 37.6857 11.7806 37.3927 11.9495 37.1448C12.1183 36.8968 12.3577 36.7053 12.6367 36.5949L27.863 30.6003C28.139 30.4827 28.3735 30.2851 28.5359 30.0329C28.6983 29.7806 28.7814 29.4855 28.7742 29.1855V20.0018C28.7742 19.8088 28.7376 19.6176 28.6663 19.4383C28.5194 19.0814 28.2404 18.7949 27.8875 18.6386C27.5346 18.4823 27.135 18.4681 26.772 18.599Z"/></svg></div>', last = null;
     visibleApps().forEach(function (a) {
       if (last && a.group !== last) h += '<div class="g" role="separator"></div>';
       last = a.group;
