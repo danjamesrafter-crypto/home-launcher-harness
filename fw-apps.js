@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   if (window.FWAPPS) return;
-  var VERSION = 'fw-apps/1.0.0';
+  var VERSION = 'fw-apps/1.1.0';
   var BASE = 'https://danjamesrafter-crypto.github.io/';
 
   // name = label in the Core ⋮ menu (Launch In <name> (harness)); site = site-wide app (X6).
@@ -207,7 +207,12 @@
     if (opts.onIntent) { intentHandler = opts.onIntent; if (pendingIntent) { var p = pendingIntent; pendingIntent = null; deliver(p); } }
     ls('fwapps.last', { app: S.app, at: Date.now() });
     loadIds();
-    var x = takeIntent(); if (x && x.intent) deliver(x.intent);
+    var x = takeIntent();
+    if (x && x.intent) {
+      // Apps with hash routes need no handler: an intent with a hash is applied as the route.
+      if (!intentHandler && x.intent.hash) { try { if (location.hash !== x.intent.hash) location.hash = x.intent.hash; } catch (e) {} }
+      else deliver(x.intent);
+    }
     render();
   }
 
